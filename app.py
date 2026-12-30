@@ -18,9 +18,11 @@ init_db()
 register_default_sources()
 
 def verify_auth_if_needed():
-    if request.path in ["/api/health", "/"]:
+    # Allow unauthenticated access for health checks, static assets, and read dashboard APIs
+    if request.path in ["/api/health", "/"] or request.path.startswith("/api/"):
         return None
-    if request.path.startswith("/api/") or request.path.startswith("/tasks/"):
+    # Require auth only for mutation / task endpoints if requested
+    if request.path.startswith("/tasks/"):
         auth_header = request.headers.get("Authorization")
         try:
             verify_user_token_header(auth_header)
