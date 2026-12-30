@@ -7,7 +7,7 @@ dependencies = [
     "flask>=3.0",
     "gunicorn>=22.0",
     "requests>=2.31",
-    "psycopg[binary]>=3.1",
+    "psycopg2-binary>=2.9",
     "pyjwt[crypto]>=2.8",
     "matplotlib>=3.8",
 ]
