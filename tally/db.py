@@ -2,8 +2,11 @@ import os
 import sqlite3
 import logging
 from contextlib import contextmanager
+import requests
 
 logger = logging.getLogger(__name__)
+
+_META_TOKEN_URL = "http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token"
 
 try:
     import psycopg2
@@ -26,6 +29,12 @@ def is_postgres():
     return bool(os.environ.get("PGHOST"))
 
 
+def _iam_token() -> str:
+    resp = requests.get(_META_TOKEN_URL, headers={"Metadata-Flavor": "Google"}, timeout=5)
+    resp.raise_for_status()
+    return resp.json()["access_token"]
+
+
 def run_query(cursor, sql: str, params=()):
     if is_postgres():
         sql = sql.replace("?", "%s")
@@ -40,12 +49,14 @@ def get_db():
         if db_url and db_url.startswith("postgres"):
             conn = psycopg2.connect(db_url, cursor_factory=psycopg2.extras.RealDictCursor)
         else:
+            password = os.environ.get("PGPASSWORD") or _iam_token()
             conn = psycopg2.connect(
-                host=os.environ.get("PGHOST"),
+                host=os.environ["PGHOST"],
                 port=int(os.environ.get("PGPORT", "5432")),
                 dbname=os.environ.get("PGDATABASE", "postgres"),
                 user=os.environ.get("PGUSER", "postgres"),
-                password=os.environ.get("PGPASSWORD", ""),
+                password=password,
+                sslmode="require",
                 cursor_factory=psycopg2.extras.RealDictCursor,
             )
         try:
