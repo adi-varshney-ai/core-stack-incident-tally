@@ -14,22 +14,16 @@ except ImportError:
 
 
 def get_database_url():
-    url = os.environ.get("DATABASE_URL") or os.environ.get("POSTGRES_URL")
-    if url:
-        return url
-    pg_host = os.environ.get("PGHOST")
-    if pg_host:
-        pg_user = os.environ.get("PGUSER", "postgres")
-        pg_password = os.environ.get("PGPASSWORD", "")
-        pg_port = os.environ.get("PGPORT", "5432")
-        pg_db = os.environ.get("PGDATABASE", "postgres")
-        return f"postgresql://{pg_user}:{pg_password}@{pg_host}:{pg_port}/{pg_db}"
-    return None
+    return os.environ.get("DATABASE_URL") or os.environ.get("POSTGRES_URL")
 
 
 def is_postgres():
+    if not HAS_PG:
+        return False
     db_url = get_database_url()
-    return bool(db_url and db_url.startswith("postgres") and HAS_PG)
+    if db_url and db_url.startswith("postgres"):
+        return True
+    return bool(os.environ.get("PGHOST"))
 
 
 def run_query(cursor, sql: str, params=()):
@@ -41,9 +35,19 @@ def run_query(cursor, sql: str, params=()):
 
 @contextmanager
 def get_db():
-    db_url = get_database_url()
-    if db_url and db_url.startswith("postgres") and HAS_PG:
-        conn = psycopg2.connect(db_url, cursor_factory=psycopg2.extras.RealDictCursor)
+    if is_postgres():
+        db_url = get_database_url()
+        if db_url and db_url.startswith("postgres"):
+            conn = psycopg2.connect(db_url, cursor_factory=psycopg2.extras.RealDictCursor)
+        else:
+            conn = psycopg2.connect(
+                host=os.environ.get("PGHOST"),
+                port=int(os.environ.get("PGPORT", "5432")),
+                dbname=os.environ.get("PGDATABASE", "postgres"),
+                user=os.environ.get("PGUSER", "postgres"),
+                password=os.environ.get("PGPASSWORD", ""),
+                cursor_factory=psycopg2.extras.RealDictCursor,
+            )
         try:
             yield conn
             conn.commit()
