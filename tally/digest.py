@@ -6,6 +6,9 @@ import matplotlib.pyplot as plt
 import requests
 from tally.status import get_weekly_status_payload
 
+def get_slack_token() -> str | None:
+    return os.environ.get("SLACK_BOT_TOKEN") or os.environ.get("SECRET_SLACK_BOT_TOKEN")
+
 def generate_weekly_chart_png() -> bytes:
     payload = get_weekly_status_payload()
     trend = payload.get("weekly_trend_rows", [])
@@ -49,9 +52,9 @@ def post_weekly_summary_to_slack(channel_id: str, dry_run: bool = True) -> dict:
     if dry_run:
         return {"dry_run": True, "channel_id": channel_id, "message": msg}
         
-    token = os.environ.get("SLACK_BOT_TOKEN")
+    token = get_slack_token()
     if not token:
-        raise ValueError("Missing SLACK_BOT_TOKEN for posting weekly digest")
+        raise ValueError("Missing SLACK_BOT_TOKEN or SECRET_SLACK_BOT_TOKEN for posting weekly digest")
         
     chart_bytes = generate_weekly_chart_png()
     files = {"file": ("weekly_incidents.png", chart_bytes, "image/png")}

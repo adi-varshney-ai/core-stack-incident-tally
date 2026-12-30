@@ -7,18 +7,22 @@ logger = logging.getLogger(__name__)
 def resolve_credential(credential_ref: str | None) -> str | None:
     if not credential_ref:
         return None
-    # 1. Check environment variables
-    val = os.environ.get(credential_ref)
+    # 1. Check bare environment variable or Dana's SECRET_ prefix
+    val = os.environ.get(credential_ref) or os.environ.get(f"SECRET_{credential_ref}")
     if val:
         return val
-    # 2. Check Dana secret mount path if present
-    secret_path = f"/secrets/{credential_ref}"
-    if os.path.exists(secret_path):
-        try:
-            with open(secret_path, "r") as f:
-                return f.read().strip()
-        except Exception as e:
-            logger.warning(f"Failed to read secret from {secret_path}: {e}")
+    if credential_ref.startswith("SECRET_"):
+        val = os.environ.get(credential_ref[7:])
+        if val:
+            return val
+    # 2. Check secret mount path if present
+    for path in (f"/secrets/{credential_ref}", f"/secrets/SECRET_{credential_ref}"):
+        if os.path.exists(path):
+            try:
+                with open(path, "r") as f:
+                    return f.read().strip()
+            except Exception as e:
+                logger.warning(f"Failed to read secret from {path}: {e}")
     return None
 
 @runtime_checkable
