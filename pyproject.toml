@@ -1,13 +1,15 @@
 [project]
-name = "sds-sim-runtime"
+name = "core-stack-incident-tally"
 version = "0.1.0"
-description = "Sim-to-real runtime ratio per SDS simulation cluster, sampled daily with backfill"
+description = "Core stack incident tally and health monitoring app"
 requires-python = ">=3.10"
 dependencies = [
     "flask>=3.0",
     "gunicorn>=22.0",
     "requests>=2.31",
     "psycopg[binary]>=3.1",
+    "pyjwt[crypto]>=2.8",
+    "matplotlib>=3.8",
 ]
 
 [build-system]
@@ -15,7 +17,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-include = ["app.py", "simruntime/"]
+include = ["app.py", "tally/"]
 
 [dependency-groups]
 dev = [
