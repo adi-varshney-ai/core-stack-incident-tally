@@ -69,3 +69,8 @@ def test_list_sources(client):
     data = rv.get_json()
     assert "sources" in data
     assert data["total"] >= 5
+
+def test_slack_url_verification(client):
+    rv = client.post("/slack/events", json={"type": "url_verification", "challenge": "challenge_token_123"})
+    assert rv.status_code == 200
+    assert rv.get_json() == {"challenge": "challenge_token_123"}

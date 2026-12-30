@@ -14,6 +14,7 @@ from tally.dana_user_token_utils import verify_user_token_header
 from tally.view_rows import build_current_status_views, build_weekly_status_views
 from tally.sources_api import register_default_sources
 from tally.workflows import seed_sample_incidents_if_empty
+from tally.slack_events import handle_slack_event
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -25,7 +26,7 @@ seed_sample_incidents_if_empty()
 
 
 def verify_auth_if_needed():
-    if request.path in ["/api/health", "/"] or request.path.startswith("/api/"):
+    if request.path in ["/api/health", "/", "/slack/events"] or request.path.startswith("/api/"):
         return None
     if request.path.startswith("/tasks/"):
         auth_header = request.headers.get("Authorization")
@@ -37,6 +38,13 @@ def verify_auth_if_needed():
 
 
 app.before_request(verify_auth_if_needed)
+
+
+@app.route("/slack/events", methods=["POST"])
+def slack_events():
+    payload = request.get_json(silent=True) or {}
+    res = handle_slack_event(payload)
+    return jsonify(res)
 
 
 @app.route("/api/status/current", methods=["GET"])
