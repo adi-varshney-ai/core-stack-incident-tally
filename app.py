@@ -18,6 +18,8 @@ init_db()
 register_default_sources()
 
 def verify_auth_if_needed():
+    if request.path in ["/api/health", "/"]:
+        return None
     if request.path.startswith("/api/") or request.path.startswith("/tasks/"):
         auth_header = request.headers.get("Authorization")
         try:
