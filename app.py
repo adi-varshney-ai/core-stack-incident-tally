@@ -22,7 +22,7 @@ logger = logging.getLogger(__name__)
 app = Flask(__name__, static_folder="frontend/dist", static_url_path="")
 init_db()
 register_default_sources()
-seed_sample_incidents_if_empty()
+seed_sample_incidents_if_empty(force_reseed=True)
 
 
 def verify_auth_if_needed():

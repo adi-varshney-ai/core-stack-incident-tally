@@ -11,8 +11,11 @@ class SlackIncidentParser:
     def parse_message(self, msg: Dict[str, Any]) -> Dict[str, Any] | None:
         text = msg.get("text", "")
         ts = msg.get("ts")
+        if not ts:
+            return None
         user = msg.get("user")
         bot_id = msg.get("bot_id")
+        channel_id = self.config.get("channel_id", "C08Q4AHG81F")
         
         # Identify workflow type based on message text or bot id
         workflow_type = "Dispatch"
@@ -40,13 +43,15 @@ class SlackIncidentParser:
             status = "resolved"
             
         now = datetime.datetime.now(datetime.timezone.utc)
+        clean_ts = ts.replace(".", "")
+        permalink = f"https://grid-appliedint.enterprise.slack.com/archives/{channel_id}/p{clean_ts}?thread_ts={ts}&cid={channel_id}"
         
         return {
-            "id": f"slack_{ts.replace('.', '')}",
+            "id": f"slack_{clean_ts}",
             "source_id": "slack_incidents",
             "external_id": ts,
-            "channel_id": self.config.get("channel_id", "C08Q4AHG81F"),
-            "permalink": f"https://grid-appliedint.slack.com/archives/{self.config.get('channel_id', 'C08Q4AHG81F')}/p{ts.replace('.', '')}",
+            "channel_id": channel_id,
+            "permalink": permalink,
             "workflow_type": workflow_type,
             "title": title,
             "summary": text[:500],
