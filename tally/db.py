@@ -1,6 +1,7 @@
 import os
 import sqlite3
 import logging
+from contextlib import contextmanager
 
 logger = logging.getLogger(__name__)
 
@@ -11,10 +12,32 @@ try:
 except ImportError:
     HAS_PG = False
 
-from contextlib import contextmanager
 
 def get_database_url():
-    return os.environ.get("DATABASE_URL") or os.environ.get("POSTGRES_URL")
+    url = os.environ.get("DATABASE_URL") or os.environ.get("POSTGRES_URL")
+    if url:
+        return url
+    pg_host = os.environ.get("PGHOST")
+    if pg_host:
+        pg_user = os.environ.get("PGUSER", "postgres")
+        pg_password = os.environ.get("PGPASSWORD", "")
+        pg_port = os.environ.get("PGPORT", "5432")
+        pg_db = os.environ.get("PGDATABASE", "postgres")
+        return f"postgresql://{pg_user}:{pg_password}@{pg_host}:{pg_port}/{pg_db}"
+    return None
+
+
+def is_postgres():
+    db_url = get_database_url()
+    return bool(db_url and db_url.startswith("postgres") and HAS_PG)
+
+
+def run_query(cursor, sql: str, params=()):
+    if is_postgres():
+        sql = sql.replace("?", "%s")
+    cursor.execute(sql, params)
+    return cursor
+
 
 @contextmanager
 def get_db():
@@ -43,11 +66,11 @@ def get_db():
         finally:
             conn.close()
 
+
 def init_db():
     with get_db() as conn:
         cursor = conn.cursor()
-        
-        # incidents table
+
         cursor.execute("""
         CREATE TABLE IF NOT EXISTS incidents (
             id TEXT PRIMARY KEY,
@@ -67,7 +90,7 @@ def init_db():
             buildkite_url TEXT,
             component TEXT,
             cluster TEXT,
-            has_check_reaction BOOLEAN DEFAULT 0,
+            has_check_reaction BOOLEAN DEFAULT FALSE,
             reply_count INTEGER DEFAULT 0,
             created_at TIMESTAMP NOT NULL,
             resolved_at TIMESTAMP,
@@ -76,8 +99,7 @@ def init_db():
             raw_metadata_json TEXT
         )
         """)
-        
-        # incident_events table
+
         cursor.execute("""
         CREATE TABLE IF NOT EXISTS incident_events (
             id TEXT PRIMARY KEY,
@@ -88,8 +110,7 @@ def init_db():
             observed_at TIMESTAMP NOT NULL
         )
         """)
-        
-        # data_sources table
+
         cursor.execute("""
         CREATE TABLE IF NOT EXISTS data_sources (
             id TEXT PRIMARY KEY,
@@ -97,14 +118,13 @@ def init_db():
             kind TEXT NOT NULL,
             base_url TEXT,
             credential_ref TEXT,
-            enabled BOOLEAN DEFAULT 1,
+            enabled BOOLEAN DEFAULT TRUE,
             config_json TEXT,
             created_at TIMESTAMP NOT NULL,
             updated_at TIMESTAMP NOT NULL
         )
         """)
-        
-        # source_queries table
+
         cursor.execute("""
         CREATE TABLE IF NOT EXISTS source_queries (
             id TEXT PRIMARY KEY,
@@ -114,13 +134,12 @@ def init_db():
             query_spec_json TEXT NOT NULL,
             thresholds_json TEXT,
             cadence_minutes INTEGER DEFAULT 10,
-            enabled BOOLEAN DEFAULT 1,
+            enabled BOOLEAN DEFAULT TRUE,
             last_run_at TIMESTAMP,
             last_status TEXT
         )
         """)
-        
-        # health_snapshots table
+
         cursor.execute("""
         CREATE TABLE IF NOT EXISTS health_snapshots (
             id TEXT PRIMARY KEY,
@@ -133,23 +152,21 @@ def init_db():
             payload_json TEXT
         )
         """)
-        
-        # sweep_runs table
+
         cursor.execute("""
         CREATE TABLE IF NOT EXISTS sweep_runs (
             id TEXT PRIMARY KEY,
             source_id TEXT NOT NULL,
             started_at TIMESTAMP NOT NULL,
             finished_at TIMESTAMP,
-            ok BOOLEAN DEFAULT 0,
+            ok BOOLEAN DEFAULT FALSE,
             items_scanned INTEGER DEFAULT 0,
             items_upserted INTEGER DEFAULT 0,
             cursor_after TEXT,
             error_message TEXT
         )
         """)
-        
-        # weekly_rollups table
+
         cursor.execute("""
         CREATE TABLE IF NOT EXISTS weekly_rollups (
             week_start TEXT NOT NULL,
