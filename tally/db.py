@@ -1,7 +1,16 @@
 import os
 import sqlite3
-import psycopg2
-import psycopg2.extras
+import logging
+
+logger = logging.getLogger(__name__)
+
+try:
+    import psycopg2
+    import psycopg2.extras
+    HAS_PG = True
+except ImportError:
+    HAS_PG = False
+
 from contextlib import contextmanager
 
 def get_database_url():
@@ -10,7 +19,7 @@ def get_database_url():
 @contextmanager
 def get_db():
     db_url = get_database_url()
-    if db_url and db_url.startswith("postgres"):
+    if db_url and db_url.startswith("postgres") and HAS_PG:
         conn = psycopg2.connect(db_url, cursor_factory=psycopg2.extras.RealDictCursor)
         try:
             yield conn
@@ -37,7 +46,6 @@ def get_db():
 def init_db():
     with get_db() as conn:
         cursor = conn.cursor()
-        is_pg = get_database_url() and get_database_url().startswith("postgres")
         
         # incidents table
         cursor.execute("""
