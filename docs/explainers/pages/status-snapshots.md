@@ -1,21 +1,27 @@
 ---
 id: status-snapshots
-title: Current & Weekly Status Snapshots
-part: Backend & APIs
-order: 20
-tagline: Instant point-in-time active issues and week-over-week resolution trends.
+title: Current vs. Weekly Status Snapshots
+part: Backend
+order: 60
+tagline: Live unresolved standup views vs. weekly historical resolution rollups.
 summary: >
-  Provides GET /api/status/current for live unresolved triage and GET /api/status/weekly
-  for automated weekly digest posts and trend visualization.
+  Details the query patterns and data contracts behind /api/status/current and /api/status/weekly.
 key_files:
   - path: tally/status.py
-    note: Snapshot aggregation logic.
+    note: get_current_status_payload and get_weekly_status_payload.
   - path: tally/view_rows.py
-    note: Flat row builders for ?include_views=1.
+    note: D4PAI flat row transformations.
+related: [weekly-digest, d4pai-api]
 verified_commit: "000000000000"
 updated: 2026-12-30
 ---
 
-## Status Snapshots
+## Two Core Views
 
-Both endpoints read from materialized Postgres tables and support opt-in `?include_views=1` flat arrays (`rowsFrom`) for D4PAI declarative widgets.
+1. **Current Status (`GET /api/status/current`):**
+   - Real-time snapshot of active, waiting, and unresolved incidents.
+   - Enriched with source freshness timestamps and active health alerts.
+2. **Weekly Status (`GET /api/status/weekly`):**
+   - Multi-week resolution history (opened, resolved, open end-of-week).
+   - Median MTTR calculations and week-over-week deltas.
+   - Powers the interactive line charts and weekly digest generator.
