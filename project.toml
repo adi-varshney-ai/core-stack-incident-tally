@@ -1,0 +1,16 @@
+name = "core-stack-incident-tally"
+environment = "default"
+source_tracking = false
+openapi = "openapi.json"
+
+[cloudrun]
+port = 8080
+cpu = "1"
+memory = "1Gi"
+timeout_seconds = 300
+
+[databases]
+enable_postgres = true
+
+[metadata]
+description = "Core stack incident tally and cloud/CI health monitoring agent app for D4PAI Paseo"

@@ -1,0 +1,54 @@
+.queue-tab { display: grid; gap: 16px; min-width: 0; grid-template-columns: minmax(0, 1fr); font-size: 13px; font-variant-numeric: tabular-nums; }
+.queue-tab .tile, .queue-tab .sub { color: var(--fg2); }
+.queue-tab .tilek, .queue-tab .tilev { color: var(--fg); }
+.queue-tab .tilev { margin: 3px 0; }
+.queue-tab .panel { padding: 14px; }
+.queue-tab h2, .queue-tab h3 { margin: 0; font-size: 16px; color: var(--fg); }
+.queue-tab .panel > h3 { margin-bottom: 8px; }
+.queue-tab select, .queue-tab input[type=search] { color: var(--fg); background: var(--panel); padding: 6px 8px; border: 1px solid var(--rule); border-radius: 6px; }
+.queue-tab select { max-width: 70vw; }
+.queue-tab a, .queue-tab .sortbtn, .throughput a { color: var(--accent); }
+.queue-tab .sortbtn:hover, .queue-tab summary:hover { text-decoration: underline; }
+.queue-tab summary { cursor: pointer; }
+.queue-tab .tblwrap { max-height: 420px; }
+.queue-tab .tblwrap th { color: var(--fg2); z-index: 1; }
+.queue-tab .panel > details { margin: 10px 0 0; }
+.queue-tab .panel > details[open] { max-width: 88ch; }
+.queue-tab .err { color: var(--danger); }
+.queue-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; color: var(--fg2); }
+.queue-row b { color: var(--fg); }
+.queue-row .btn, .queue-row details { margin-left: auto; }
+.queue-row details[open] { flex: 1 0 100%; min-width: 0; }
+.queue-row details[open] .tblwrap { max-height: 240px; }
+.queue-row .legend { padding: 0; }
+.queue-row .legend i { height: 9px; }
+.queue-order { display: grid; grid-template-columns: minmax(330px, 0.8fr) minmax(0, 2fr); gap: 16px; }
+.queue-order .queue-row { margin-bottom: 6px; }
+.queue-tab .queue-people { max-height: 450px; }
+.queue-people .mini { min-width: 320px; }
+.queue-people .mini th, .queue-people .mini td { padding: 5px 4px; }
+.queue-people button { overflow-wrap: anywhere; text-align: left; }
+.queue-lines td .sub { margin-bottom: 0; }
+.queue-lines td:first-child { white-space: normal; overflow-wrap: anywhere; min-width: 180px; }
+.queue-tab tr:hover td { background: var(--accent-soft); }
+.queue-bars { margin-top: 12px; min-width: 0; }
+.queue-bars .sub { margin: 2px 0 0; }
+.queue-bars svg { min-width: 620px; }
+.queue-bars svg:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.queue-scroll { overflow-x: auto; }
+.queue-bars text { font: 11px var(--font-mono); fill: var(--fg2); }
+.queue-guide i { display: inline-block; width: 22px; margin-right: 6px; vertical-align: middle; border-top: 2px solid var(--fg2); }
+@media (max-width: 1080px) { .queue-order { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 600px) { .queue-tab .tilev { font-size: 18px; } .queue-tab .tile { padding: 8px; } }
+@media (forced-colors: active), print { .queue-bars rect:not([fill="transparent"]) { stroke: currentColor; } }
+/* Keep the finish next to its batch even on a phone. Scroll the other columns locally. */
+.queue-lines td:first-child .trunc { max-width: 185px; }
+.queue-lines td, .queue-lines th { padding: 6px; }
+.queue-lines td:nth-child(2) { font-weight: 600; }
+.queue-tab .panel .sub { color: var(--fg2); }
+@media (max-width: 540px) {
+  .queue-tab .tilev { overflow-wrap: anywhere; }
+  .queue-lines td:first-child { min-width: 140px; }
+  .queue-lines td:first-child .trunc { max-width: 140px; }
+  .queue-bars text { font-size: 14px; }
+}

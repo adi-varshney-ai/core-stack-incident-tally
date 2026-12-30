@@ -1,0 +1,147 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Core Stack Incident Tally",
+    "version": "v1",
+    "description": "Agent-accessible read APIs for core stack incident tally, current status snapshots, weekly status rollups, and correlated cloud/CI health signals."
+  },
+  "paths": {
+    "/api/status/current": {
+      "get": {
+        "operationId": "getCurrentStatus",
+        "x-dana-audience": ["agents"],
+        "summary": "Get current active/unresolved incidents and cloud/CI health snapshot",
+        "description": "Returns point-in-time snapshot of active/unresolved incidents grouped by workflow and priority, enriched with correlated health signals and source freshness.",
+        "parameters": [
+          {"name": "workflow_type", "in": "query", "description": "Optional workflow type filter.", "schema": {"type": "string"}},
+          {"name": "priority", "in": "query", "description": "Optional comma-separated priority filter (P0,P1,P2,P3).", "schema": {"type": "string"}},
+          {"name": "include_needs_check", "in": "query", "description": "Include needs_check items.", "schema": {"type": "boolean", "default": true}},
+          {"name": "include_health", "in": "query", "description": "Attach latest health signals.", "schema": {"type": "boolean", "default": true}},
+          {"name": "include_views", "in": "query", "description": "Attach flat rows for D4PAI views.", "schema": {"type": "boolean", "default": false}}
+        ],
+        "responses": {
+          "200": {
+            "description": "Current status snapshot.",
+            "content": {"application/json": {"schema": {"type": "object"}}}
+          }
+        }
+      }
+    },
+    "/api/status/weekly": {
+      "get": {
+        "operationId": "getWeeklyStatus",
+        "x-dana-audience": ["agents"],
+        "summary": "Get weekly incident rollup and multi-week trend",
+        "description": "Returns weekly rollup snapshot (opened, resolved, open EOW, MTTR, WoW deltas) powering both the UI and the automated weekly Slack digest.",
+        "parameters": [
+          {"name": "week_end", "in": "query", "description": "Optional week end date (YYYY-MM-DD).", "schema": {"type": "string", "format": "date"}},
+          {"name": "weeks", "in": "query", "description": "Trend window in weeks (default 8).", "schema": {"type": "integer", "default": 8}},
+          {"name": "workflow_type", "in": "query", "description": "Optional workflow filter.", "schema": {"type": "string"}},
+          {"name": "include_views", "in": "query", "description": "Attach flat rows for D4PAI views.", "schema": {"type": "boolean", "default": false}}
+        ],
+        "responses": {
+          "200": {
+            "description": "Weekly status rollup.",
+            "content": {"application/json": {"schema": {"type": "object"}}}
+          }
+        }
+      }
+    },
+    "/api/incidents": {
+      "get": {
+        "operationId": "listIncidents",
+        "x-dana-audience": ["agents"],
+        "summary": "List filtered incidents",
+        "description": "Returns incident rows matching filters.",
+        "parameters": [
+          {"name": "workflow_type", "in": "query", "schema": {"type": "string"}},
+          {"name": "status", "in": "query", "schema": {"type": "string"}},
+          {"name": "priority", "in": "query", "schema": {"type": "string"}},
+          {"name": "jira_key", "in": "query", "schema": {"type": "string"}},
+          {"name": "dri", "in": "query", "schema": {"type": "string"}},
+          {"name": "cluster", "in": "query", "schema": {"type": "string"}},
+          {"name": "q", "in": "query", "description": "Free-text search.", "schema": {"type": "string"}},
+          {"name": "start", "in": "query", "schema": {"type": "string", "format": "date"}},
+          {"name": "end", "in": "query", "schema": {"type": "string", "format": "date"}},
+          {"name": "limit", "in": "query", "schema": {"type": "integer", "default": 100}},
+          {"name": "include_views", "in": "query", "schema": {"type": "boolean", "default": false}}
+        ],
+        "responses": {
+          "200": {
+            "description": "Incident rows.",
+            "content": {"application/json": {"schema": {"type": "object"}}}
+          }
+        }
+      }
+    },
+    "/api/incidents/{id}": {
+      "get": {
+        "operationId": "getIncident",
+        "x-dana-audience": ["agents"],
+        "summary": "Get incident detail and audit timeline",
+        "description": "Returns single incident record with event history.",
+        "parameters": [
+          {"name": "id", "in": "path", "required": true, "schema": {"type": "string"}}
+        ],
+        "responses": {
+          "200": {
+            "description": "Incident detail.",
+            "content": {"application/json": {"schema": {"type": "object"}}}
+          }
+        }
+      }
+    },
+    "/api/workflows": {
+      "get": {
+        "operationId": "listWorkflowTypes",
+        "x-dana-audience": ["agents"],
+        "summary": "List workflow types and active counts",
+        "description": "Returns catalog of known workflow types for agent discovery.",
+        "responses": {
+          "200": {
+            "description": "Workflow catalog.",
+            "content": {"application/json": {"schema": {"type": "object"}}}
+          }
+        }
+      }
+    },
+    "/api/health-signals": {
+      "get": {
+        "operationId": "listHealthSignals",
+        "x-dana-audience": ["agents"],
+        "summary": "List correlated cloud and CI health signals",
+        "description": "Returns time-series health snapshots from Grafana, Honeycomb, incident.io, and sibling apps.",
+        "parameters": [
+          {"name": "source_kind", "in": "query", "schema": {"type": "string"}},
+          {"name": "metric_key", "in": "query", "schema": {"type": "string"}},
+          {"name": "start", "in": "query", "schema": {"type": "string", "format": "date"}},
+          {"name": "end", "in": "query", "schema": {"type": "string", "format": "date"}},
+          {"name": "include_views", "in": "query", "schema": {"type": "boolean", "default": false}}
+        ],
+        "responses": {
+          "200": {
+            "description": "Health signals.",
+            "content": {"application/json": {"schema": {"type": "object"}}}
+          }
+        }
+      }
+    },
+    "/api/health": {
+      "get": {
+        "operationId": "getHealth",
+        "x-dana-audience": ["agents"],
+        "summary": "Get service health and data source freshness",
+        "description": "Returns service status, storage backend, git sha, and per-source last swept timestamps.",
+        "responses": {
+          "200": {
+            "description": "Service health.",
+            "content": {"application/json": {"schema": {"type": "object"}}}
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {}
+  }
+}

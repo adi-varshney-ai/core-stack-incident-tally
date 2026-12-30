@@ -1,0 +1,24 @@
+name: PR test evidence
+
+# The PR description must carry screenshots of the changed tab and API request/response evidence
+# (.github/pull_request_template.md). Re-runs when the description is edited.
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, edited, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+jobs:
+  evidence:
+    name: PR test evidence
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Check the PR description
+        run: python3 scripts/check_pr_evidence.py

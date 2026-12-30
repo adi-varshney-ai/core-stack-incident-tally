@@ -1,0 +1,159 @@
+import os
+import sqlite3
+import psycopg2
+import psycopg2.extras
+from contextlib import contextmanager
+
+def get_database_url():
+    return os.environ.get("DATABASE_URL") or os.environ.get("POSTGRES_URL")
+
+@contextmanager
+def get_db():
+    db_url = get_database_url()
+    if db_url and db_url.startswith("postgres"):
+        conn = psycopg2.connect(db_url, cursor_factory=psycopg2.extras.RealDictCursor)
+        try:
+            yield conn
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()
+    else:
+        db_path = os.environ.get("SQLITE_PATH", "data/tally.sqlite")
+        os.makedirs(os.path.dirname(db_path), exist_ok=True)
+        conn = sqlite3.connect(db_path)
+        conn.row_factory = sqlite3.Row
+        try:
+            yield conn
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()
+
+def init_db():
+    with get_db() as conn:
+        cursor = conn.cursor()
+        is_pg = get_database_url() and get_database_url().startswith("postgres")
+        
+        # incidents table
+        cursor.execute("""
+        CREATE TABLE IF NOT EXISTS incidents (
+            id TEXT PRIMARY KEY,
+            source_id TEXT NOT NULL,
+            external_id TEXT NOT NULL,
+            channel_id TEXT NOT NULL,
+            permalink TEXT NOT NULL,
+            workflow_type TEXT NOT NULL,
+            title TEXT NOT NULL,
+            summary TEXT,
+            priority TEXT DEFAULT 'P2',
+            status TEXT DEFAULT 'open',
+            waiting_on TEXT,
+            reporter TEXT,
+            dris_json TEXT,
+            jira_keys_json TEXT,
+            buildkite_url TEXT,
+            component TEXT,
+            cluster TEXT,
+            has_check_reaction BOOLEAN DEFAULT 0,
+            reply_count INTEGER DEFAULT 0,
+            created_at TIMESTAMP NOT NULL,
+            resolved_at TIMESTAMP,
+            last_activity_at TIMESTAMP NOT NULL,
+            resolution_hours REAL,
+            raw_metadata_json TEXT
+        )
+        """)
+        
+        # incident_events table
+        cursor.execute("""
+        CREATE TABLE IF NOT EXISTS incident_events (
+            id TEXT PRIMARY KEY,
+            incident_id TEXT NOT NULL,
+            event_type TEXT NOT NULL,
+            old_value TEXT,
+            new_value TEXT,
+            observed_at TIMESTAMP NOT NULL
+        )
+        """)
+        
+        # data_sources table
+        cursor.execute("""
+        CREATE TABLE IF NOT EXISTS data_sources (
+            id TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            kind TEXT NOT NULL,
+            base_url TEXT,
+            credential_ref TEXT,
+            enabled BOOLEAN DEFAULT 1,
+            config_json TEXT,
+            created_at TIMESTAMP NOT NULL,
+            updated_at TIMESTAMP NOT NULL
+        )
+        """)
+        
+        # source_queries table
+        cursor.execute("""
+        CREATE TABLE IF NOT EXISTS source_queries (
+            id TEXT PRIMARY KEY,
+            source_id TEXT NOT NULL,
+            name TEXT NOT NULL,
+            metric_key TEXT NOT NULL,
+            query_spec_json TEXT NOT NULL,
+            thresholds_json TEXT,
+            cadence_minutes INTEGER DEFAULT 10,
+            enabled BOOLEAN DEFAULT 1,
+            last_run_at TIMESTAMP,
+            last_status TEXT
+        )
+        """)
+        
+        # health_snapshots table
+        cursor.execute("""
+        CREATE TABLE IF NOT EXISTS health_snapshots (
+            id TEXT PRIMARY KEY,
+            source_id TEXT NOT NULL,
+            query_id TEXT,
+            bucket_at TIMESTAMP NOT NULL,
+            status TEXT NOT NULL,
+            numeric_value REAL,
+            unit TEXT,
+            payload_json TEXT
+        )
+        """)
+        
+        # sweep_runs table
+        cursor.execute("""
+        CREATE TABLE IF NOT EXISTS sweep_runs (
+            id TEXT PRIMARY KEY,
+            source_id TEXT NOT NULL,
+            started_at TIMESTAMP NOT NULL,
+            finished_at TIMESTAMP,
+            ok BOOLEAN DEFAULT 0,
+            items_scanned INTEGER DEFAULT 0,
+            items_upserted INTEGER DEFAULT 0,
+            cursor_after TEXT,
+            error_message TEXT
+        )
+        """)
+        
+        # weekly_rollups table
+        cursor.execute("""
+        CREATE TABLE IF NOT EXISTS weekly_rollups (
+            week_start TEXT NOT NULL,
+            week_end TEXT NOT NULL,
+            workflow_type TEXT NOT NULL,
+            opened_count INTEGER DEFAULT 0,
+            resolved_count INTEGER DEFAULT 0,
+            open_eow_count INTEGER DEFAULT 0,
+            mttr_p50_hours REAL,
+            mttr_p90_hours REAL,
+            computed_at TIMESTAMP NOT NULL,
+            PRIMARY KEY (week_start, week_end, workflow_type)
+        )
+        """)
+        conn.commit()
