@@ -1,4 +1,5 @@
 import os
+import json
 import logging
 from flask import Flask, request, jsonify, send_from_directory
 from tally.db import init_db
@@ -7,12 +8,14 @@ from tally.sweep import run_sweep
 from tally.digest import post_weekly_summary_to_slack
 from tally.dana_user_token_utils import verify_user_token_header
 from tally.view_rows import build_current_status_views, build_weekly_status_views
+from tally.sources_api import register_default_sources
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 app = Flask(__name__, static_folder="frontend/dist", static_url_path="")
 init_db()
+register_default_sources()
 
 def verify_auth_if_needed():
     if request.path.startswith("/api/") or request.path.startswith("/tasks/"):
@@ -49,6 +52,26 @@ def api_weekly_status():
     if include_views:
         payload.update(build_weekly_status_views(payload))
     return jsonify(payload)
+
+@app.route("/api/sources", methods=["GET"])
+def api_list_sources():
+    from tally.db import get_db
+    with get_db() as conn:
+        cursor = conn.cursor()
+        cursor.execute("SELECT id, name, kind, base_url, credential_ref, enabled, config_json FROM data_sources")
+        rows = cursor.fetchall()
+        sources = []
+        for r in rows:
+            sources.append({
+                "id": r["id"],
+                "name": r["name"],
+                "kind": r["kind"],
+                "base_url": r["base_url"],
+                "token_present": bool(r["credential_ref"] and (r["credential_ref"] in os.environ or os.path.exists(f"/secrets/{r['credential_ref']}"))),
+                "enabled": bool(r["enabled"]),
+                "config": json.loads(r["config_json"]) if r["config_json"] else {}
+            })
+        return jsonify({"sources": sources, "total": len(sources)})
 
 @app.route("/api/incidents", methods=["GET"])
 def api_list_incidents():

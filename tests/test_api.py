@@ -35,3 +35,10 @@ def test_incidents_list(client):
     assert rv.status_code == 200
     data = rv.get_json()
     assert "rows" in data
+
+def test_list_sources(client):
+    rv = client.get("/api/sources")
+    assert rv.status_code == 200
+    data = rv.get_json()
+    assert "sources" in data
+    assert data["total"] >= 5
